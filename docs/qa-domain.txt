@@ -1,0 +1,18 @@
+test_all_templates_have_supported_route (test_domain.Domain.test_all_templates_have_supported_route) ... ok
+test_approval_override_specific_to_scene (test_domain.Domain.test_approval_override_specific_to_scene) ... ok
+test_demo_transport_rejects_egress (test_domain.Domain.test_demo_transport_rejects_egress) ... ok
+test_distinct_editors_and_trim_validation (test_domain.Domain.test_distinct_editors_and_trim_validation) ... ok
+test_insert_delete_and_all (test_domain.Domain.test_insert_delete_and_all) ... ok
+test_instance_rejects_nonempty_unowned_path (test_domain.Domain.test_instance_rejects_nonempty_unowned_path) ... ok
+test_interrupted_editor_restores_last_matching_timeline (test_domain.Domain.test_interrupted_editor_restores_last_matching_timeline) ... ok
+test_modes_cannot_reuse_same_database (test_domain.Domain.test_modes_cannot_reuse_same_database) ... ok
+test_no_early_assembly (test_domain.Domain.test_no_early_assembly) ... ok
+test_provider_contracts_with_recording_transport (test_domain.Domain.test_provider_contracts_with_recording_transport) ... ok
+test_removing_middle_preserves_identity (test_domain.Domain.test_removing_middle_preserves_identity) ... ok
+test_select_none_and_partial (test_domain.Domain.test_select_none_and_partial) ... ok
+test_zero_scenes_and_unapproved_block (test_domain.Domain.test_zero_scenes_and_unapproved_block) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.011s
+
+OK

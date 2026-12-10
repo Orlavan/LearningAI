@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#070b14" />
+    <title>OrOn Studio · סטודיו ללמידה</title>
+    <link rel="stylesheet" href="/app.css" />
+    <link rel="stylesheet" href="/editor.css" />
+    <script defer src="/editor.js"></script>
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap toolbar">
+        <button
+          class="wordmark"
+          data-do="home"
+          aria-label="OrOn Studio, מסך הבית"
+        >
+          <i class="logoMark"></i><b dir="ltr">OrOn<span>Studio</span></b>
+        </button>
+        <nav id="global" aria-label="ניווט בסטודיו"></nav>
+        <div id="account"></div>
+      </div>
+    </header>
+    <main id="app" class="wrap"></main>
+    <div id="toast" role="status" aria-live="polite" hidden></div>
+    <dialog id="modal"><div id="dialog-content"></div></dialog>
+    <footer class="wrap">
+      <b dir="ltr">OrOn Studio</b><span id="mode"></span>
+    </footer>
+  </body>
+</html>

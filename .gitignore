@@ -1,0 +1,11 @@
+.instance/
+.instance-live/
+local-workspace/
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+node_modules/
+.DS_Store

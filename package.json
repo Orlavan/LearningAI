@@ -1,0 +1,1 @@
+{"name":"oron-studio-local-qa","version":"1.0.0","private":true,"scripts":{"test:browser":"python3 tests/browser.py"},"devDependencies":{"scorm-again":"3.5.0"}}

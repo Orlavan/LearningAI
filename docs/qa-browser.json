@@ -1,0 +1,228 @@
+[
+  {
+    "check": "Desktop RTL catalog with 10 graphical templates and blank route",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "375px gallery fits viewport",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Palette proposed from logo: studio-alpha",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Workspace branding: studio-alpha",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Text PDF imported through file picker",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "375px script editing fits viewport",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Script gate, source conflict, explicit override and correction",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Fictional instructor portraits and credited setting photos load",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Regenerating one take retains all existing approved selections",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "375px editor fits viewport",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Assembled video plays in browser",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Trim, overlay, caption, timestamp note, independent second editor",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Playable MP3 download",
+    "result": "pass",
+    "evidence": {
+      "codec": [
+        "mp3"
+      ],
+      "seconds": 11.65,
+      "container": "mp3",
+      "brand": null,
+      "bytes": 186870
+    }
+  },
+  {
+    "check": "Playable MP4 download",
+    "result": "pass",
+    "evidence": {
+      "codec": [
+        "h264",
+        "aac"
+      ],
+      "seconds": 11.52,
+      "container": "mov,mp4,m4a,3gp,3g2,mj2",
+      "brand": "isom",
+      "bytes": 489297
+    }
+  },
+  {
+    "check": "Playable MOV download",
+    "result": "pass",
+    "evidence": {
+      "codec": [
+        "h264",
+        "aac"
+      ],
+      "seconds": 11.52,
+      "container": "mov,mp4,m4a,3gp,3g2,mj2",
+      "brand": "qt  ",
+      "bytes": 489348
+    }
+  },
+  {
+    "check": "Standalone HTML plays offline, branded learner completes on mobile",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "SCORM manifest and all launch resources validate",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "SCORM 2004 4th Edition SCO reports completion and score to scorm-again 3.5.0",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "SCORM Initialize, SetValue, Commit, Terminate accepted",
+    "result": "pass",
+    "evidence": 28
+  },
+  {
+    "check": "Stale concurrent edit receives 409",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Declining update preserves version",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Partial update changes only selected components and preserves other scenes and takes",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Frozen previous approved version can still play",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Approved local edition remains active during revision",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Update all invalidates the affected choice and preserves earlier takes",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Palette proposed from logo: studio-beta",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Workspace branding: studio-beta",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Wrong tenant cannot list, read, mutate, stream or export first tenant",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Second tenant tiled catalog branded learner and ending",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Second instructor within first tenant can open course without admin role",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Gallery-to-learner path and ending: branch",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Gallery-to-learner path and ending: process",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Gallery-to-learner path and ending: welcome",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Gallery-to-learner path and ending: dialog",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Gallery-to-learner path and ending: demo",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Gallery-to-learner path and ending: spot",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Gallery-to-learner path and ending: micro",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Gallery-to-learner path and ending: exam",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "Gallery-to-learner path and ending: custom",
+    "result": "pass",
+    "evidence": ""
+  },
+  {
+    "check": "No page JavaScript exceptions",
+    "result": "pass",
+    "evidence": []
+  }
+]

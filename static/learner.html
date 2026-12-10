@@ -1,0 +1,358 @@
+<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>לומדה • OrOn</title><style>
+/*LEARNER_THEME*/
+</style><body><header><b id="brand"></b><span class="studioSignature" dir="ltr">OrOn Studio</span></header><main><section class="lessonHeading"><div id="motif"></div><h1 id="title"></h1></section><div class="stepLine"><div class="step-meta"><div id="step" class="muted"></div><div id="trail" aria-hidden="true"></div></div><div id="stepPills" class="step-pills"></div><div id="scoreBadge" class="score-pill" hidden></div></div><article id="screen" aria-live="polite"></article><p id="msg" role="status"></p></main><script>
+const D=/*LESSON_DATA*/;
+const IC={
+  play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 5.5v13l11-6.5-11-6.5z"/></svg>',
+  check:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  quiz:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.1-2.5 3.7"/><circle cx="12" cy="17.2" r=".8" fill="currentColor"/></svg>',
+  replay:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.3-5.6L4 8.7"/><path d="M4 4v4.7h4.7"/></svg>',
+  award:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.8L7 21l5-2.5L17 21l-1.5-7.2"/></svg>',
+  print:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V4h12v5M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="6" rx="1"/></svg>'
+};
+const LETTERS=["א","ב","ג","ד"];
+const designs={report:"דוח פעולה",catalog:"קטלוג וידאו",branch:"תרחיש מסתעף",process:"הדרכת נוהל",welcome:"קליטת עובד",dialog:"סימולציית שיחה",demo:"הדגמת תהליך",spot:"מצאו את הטעות",micro:"מיקרו־למידה",exam:"מבחן הסמכה",custom:"מסלול אישי"};
+const settings={theme:"cinematic",passScore:70,instantFeedback:true,allowRewatch:true,requireCheckpoints:false,...(D.lessonSettings||{})};
+const allQuestions=Array.isArray(D.questions)?D.questions:[];
+const practiceQs=allQuestions.filter(q=>q.placement==="practice");
+const videoQsAll=allQuestions.filter(q=>q.placement==="video");
+const hasSignatureSecondPhase=["report","catalog","check"].includes(D.activity);
+
+document.body.dataset.template=D.template;
+document.body.dataset.theme=settings.theme;
+const el=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtTime=t=>{const s=Math.max(0,Math.round(t||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+
+el("motif").innerHTML='<span class="symbol">'+IC.award+'</span><span>'+esc(designs[D.template]||designs.custom)+'</span>';
+document.title=D.title;
+el("title").textContent=D.title;
+el("brand").innerHTML=(D.brand.logo?'<img alt="" src="'+esc(D.brand.logo)+'">':'')+esc(D.brand.name);
+document.documentElement.style.setProperty("--accent",D.brand.accent);
+document.documentElement.style.setProperty("--ink",D.brand.ink);
+
+let api=null,active=false,node="watch",idx=0,film=0,report="",read=new Set(),attempts=0;
+let solvedVideo=new Set(),videoAnswers={},activeCheckpoint=null,checkpointResult=null;
+let practiceAnswers={},practiceFeedback=null,rewatchClip=null,customQuizDone=false;
+
+function videoQsFor(fIdx){
+  const v=D.videos[fIdx];
+  return videoQsAll.filter(q=>!q.filmId||(v&&q.filmId===v.id)||(fIdx===0&&!D.videos.some(x=>x.id===q.filmId))).sort((a,b)=>(a.time||0)-(b.time||0));
+}
+function scoreStats(){
+  const graded=[...videoQsAll,...practiceQs].filter(q=>q.kind!=="open");
+  if(!graded.length) return {pct:100,correct:0,total:0,answered:0};
+  let correct=0,answered=0;
+  for(const q of graded){
+    const ans=q.placement==="video"?videoAnswers[q.id]:practiceAnswers[q.id];
+    if(ans!==undefined){answered++;if(ans===true)correct++;}
+  }
+  return {pct:answered?Math.round((correct/graded.length)*100):100,correct,total:graded.length,answered};
+}
+function findSceneClip(sceneId){
+  if(!sceneId) return null;
+  for(let i=0;i<D.videos.length;i++){
+    const clip=(D.videos[i].clips||[]).find(c=>c.sceneId===sceneId);
+    if(clip) return {video:D.videos[i],clip};
+  }
+  return null;
+}
+
+function connect(){if(!D.scorm)return;let win=window;for(let i=0;i<25;i++){try{if(win.API_1484_11){api=win.API_1484_11;break}if(win===win.parent){if(win.opener){win=win.opener;continue}break}win=win.parent}catch{break}}
+ if(!api||api.Initialize("")!=="true"){el("msg").textContent="החיבור למערכת הלמידה לא הוקם. ההשלמה לא תדווח.";return}
+ active=true;let loc=api.GetValue("cmi.location");if(Object.hasOwn(D.graph,loc))node=loc;
+ if(api.GetValue("cmi.completion_status")==="completed")node="done";
+ try{const s=JSON.parse(api.GetValue("cmi.suspend_data")||"{}");idx=Math.max(0,Number(s.idx)||0);read=new Set(s.read||[]);attempts=Number(s.attempts)||0;solvedVideo=new Set(s.solvedVideo||[]);videoAnswers=s.videoAnswers||{};practiceAnswers=s.practiceAnswers||{};customQuizDone=Boolean(s.customQuizDone)}catch{}
+ if(node!=="done")write("cmi.completion_status","incomplete");api.Commit("")}
+function write(k,v){if(active&&api.SetValue(k,String(v))!=="true")el("msg").textContent="שגיאה בשמירת התקדמות במערכת הלמידה"}
+function save(){if(!active)return;write("cmi.location",node);write("cmi.suspend_data",JSON.stringify({idx,read:[...read],attempts,solvedVideo:[...solvedVideo],videoAnswers,practiceAnswers,customQuizDone}));
+ if(node==="done"){
+   const st=scoreStats();
+   const raw=st.total?st.pct:100;
+   const passed=raw>=settings.passScore||!st.total;
+   write("cmi.completion_status","completed");
+   write("cmi.success_status",passed?"passed":"failed");
+   write("cmi.score.min",0);write("cmi.score.max",100);write("cmi.score.raw",raw);
+   write("cmi.score.scaled",Number((raw/100).toFixed(2)));write("cmi.progress_measure",1)
+ }
+ if(api.Commit("")!=="true")el("msg").textContent="מערכת הלמידה לא אישרה את השמירה"}
+function terminate(){if(active){save();write("cmi.exit",node==="done"?"normal":"suspend");api.Terminate("");active=false}}
+window.addEventListener("pagehide",terminate);
+function go(to){if(!D.graph[node].includes(to))return;node=to;practiceFeedback=null;rewatchClip=null;save();draw()}
+
+const B=(s,a,primary=false,extra="")=>'<button type="button" '+(primary?'class="primary" ':'')+'data-act="'+a+'" '+extra+'>'+s+'</button>';
+const tile=(v,i,a,on)=>'<button type="button" class="choicecard '+(on?'picked':'')+'" data-act="'+a+i+'"><img alt="" src="'+D.posters[i%2]+'"><span><b>'+esc(v.name)+'</b>'+(v.duration?'<small class="muted">'+fmtTime(v.duration)+'</small>':'')+'</span></button>';
+
+function updateHeaderScore(){
+  const st=scoreStats();
+  if(st.answered>0){el("scoreBadge").hidden=false;el("scoreBadge").textContent="ציון הבנה: "+st.pct+"%"}
+  else el("scoreBadge").hidden=true;
+}
+
+function renderCheckpointOverlay(){
+  if(!activeCheckpoint) return "";
+  const q=activeCheckpoint;
+  let body="";
+  if(q.kind==="open"){
+    body='<textarea id="cpOpen" placeholder="כתבו בקצרה את התשובה שלכם…">'+(checkpointResult?.text?esc(checkpointResult.text):"")+'</textarea>';
+    if(!checkpointResult){
+      body+='<div class="row" style="margin-top:12px">'+B(IC.check+' שליחת תשובה',"cpOpenSubmit",true)+'</div>';
+    }
+  } else {
+    body='<div class="options-stack">'+(q.options||[]).map((opt,i)=>{
+      let cls="opt-btn";
+      if(checkpointResult){
+        if(i===q.correctIndex) cls+=" is-right";
+        else if(i===checkpointResult.picked && !checkpointResult.ok) cls+=" is-wrong";
+      }
+      return '<button type="button" class="'+cls+'" data-act="cpPick'+i+'"><span class="opt-letter">'+(LETTERS[i]||i+1)+'</span><span>'+esc(opt)+'</span></button>';
+    }).join("")+'</div>';
+  }
+  let fb="";
+  if(checkpointResult){
+    fb='<div class="feedback-box '+(checkpointResult.ok?'ok':'warn')+'"><b>'+(checkpointResult.ok?'מעולה! תשובה מדויקת ✓':'כמעט — בואו נדייק')+'</b><p>'+esc(checkpointResult.ok?(q.explanation||'הבנה מצוינת, אפשר להמשיך בצפייה.'):(q.hint||q.explanation||'נסו שוב או צפו שוב בקטע הקודם.'))+'</p></div>'
+      +'<div class="row">'
+      +(checkpointResult.ok?B(IC.play+' המשך צפייה בווידאו ←',"cpContinue",true):B('ניסיון נוסף',"cpRetry",true))
+      +(settings.allowRewatch?B(IC.replay+' צפייה חוזרת בקטע',"cpRewatch",false,'class="ghost"'):'')
+      +(!checkpointResult.ok?B('המשך בכל זאת',"cpContinue",false,'class="ghost sm"'):'')
+      +'</div>';
+  } else if(!settings.requireCheckpoints){
+    fb='<div class="row" style="margin-top:10px">'+B('המשך צפייה',"cpContinue",false,'class="ghost sm"')+'</div>';
+  }
+  return '<div class="video-q-overlay"><div class="video-q-card"><span class="q-badge">'+IC.quiz+' עצירת הבנה בווידאו · '+fmtTime(q.time)+'</span><h3>'+esc(q.prompt)+'</h3>'+body+fb+'</div></div>';
+}
+
+function renderCheckpointStrip(){
+  const vqs=videoQsFor(film);
+  if(!vqs.length) return "";
+  return '<div class="checkpoint-strip"><div class="checkpoint-strip-head"><span>'+IC.quiz+' עצירות הבנה בווידאו זה ('+vqs.filter(q=>solvedVideo.has(q.id)).length+'/'+vqs.length+')</span><small class="muted">הסרטון יעצור אוטומטית בנקודות ההבנה</small></div><div class="checkpoint-chips">'+vqs.map((q,i)=>'<button type="button" class="cp-chip '+(solvedVideo.has(q.id)?'solved':'')+'" data-act="openCp'+i+'">'+(solvedVideo.has(q.id)?IC.check:IC.quiz)+' '+fmtTime(q.time)+' · שאלה '+(i+1)+'</button>').join("")+'</div></div>';
+}
+
+function syncWatchOverlay(){
+  const ov=el("cpOverlayHost");
+  if(ov) ov.innerHTML=renderCheckpointOverlay();
+  const st=el("cpStripHost");
+  if(st) st.innerHTML=renderCheckpointStrip();
+  const ft=el("watchStatusText");
+  if(ft && videoQsAll.length){
+    const solvedTotal=videoQsAll.filter(q=>solvedVideo.has(q.id)).length;
+    ft.textContent='הושלמו '+solvedTotal+' מתוך '+videoQsAll.length+' עצירות הבנה בווידאו';
+  }
+  updateHeaderScore();
+}
+
+function renderCustomPractice(){
+  const q=practiceQs[Math.min(idx,practiceQs.length-1)];
+  const pct=Math.round(((idx+1)/practiceQs.length)*100);
+  let h='<div class="q-progress"><span class="muted">שאלת הבנה '+(idx+1)+' מתוך '+practiceQs.length+'</span><div class="q-bar"><i style="width:'+pct+'%"></i></div></div>';
+  if(D.template==="dialog") h+='<div class="dialog-bubble">'+esc(q.prompt)+'</div>';
+  else h+='<h2>'+esc(q.prompt)+'</h2>';
+  if(q.kind==="open"){
+    h+='<textarea id="openPractice" placeholder="כתבו את תשובתכם כאן…">'+(practiceFeedback?.text?esc(practiceFeedback.text):"")+'</textarea>';
+    if(!practiceFeedback) h+='<div class="row" style="margin-top:12px">'+B(IC.check+' בדיקה ומשוב',"openPracticeSubmit",true)+'</div>';
+  } else {
+    h+='<div class="options-stack">'+(q.options||[]).map((opt,i)=>{
+      let cls="opt-btn";
+      if(practiceFeedback){
+        if(i===q.correctIndex) cls+=" is-right";
+        else if(i===practiceFeedback.picked && !practiceFeedback.ok) cls+=" is-wrong";
+      }
+      const act=i===q.correctIndex?"qRight"+i:"qWrong"+i;
+      return '<button type="button" class="'+cls+'" data-act="'+act+'"><span class="opt-letter">'+(LETTERS[i]||i+1)+'</span><span>'+esc(opt)+'</span></button>';
+    }).join("")+'</div>';
+  }
+  const matchClip=settings.allowRewatch?findSceneClip(q.sceneId):null;
+  if(practiceFeedback){
+    const isLast=idx+1>=practiceQs.length;
+    const nextLbl=isLast?(hasSignatureSecondPhase?'המשך למשימת הסיום ←':'לסיכום הלומדה ←'):'לשאלה הבאה ←';
+    h+='<div class="feedback-box '+(practiceFeedback.ok?'ok':'warn')+'"><b>'+(practiceFeedback.ok?'נכון מאוד ✓':'שימו לב להנחיה')+'</b><p>'+esc(practiceFeedback.ok?(q.explanation||'תשובה מדויקת!'):(q.hint||q.explanation||'בדקו שוב את הפרטים מההדרכה.'))+'</p></div>'
+      +'<div class="row">'
+      +(practiceFeedback.ok?B(nextLbl,"nextQ",true):B('ניסיון נוסף',"retryQ",true))
+      +(matchClip?B(IC.replay+' צפייה חוזרת בקטע הרלוונטי',"rewatchScene",false,'class="ghost"'):'')
+      +'</div>';
+  } else if(matchClip){
+    h+='<div class="row" style="margin-top:8px">'+B(IC.replay+' תזכורת מהווידאו',"rewatchScene",false,'class="ghost sm"')+'</div>';
+  }
+  if(rewatchClip){
+    h+='<div class="rewatch-box"><video id="rewatchVideo" controls playsinline src="'+esc(rewatchClip.video.url)+'#t='+rewatchClip.clip.startOffset+'"></video></div>';
+  }
+  return h;
+}
+
+function draw(){
+  let h="";const mode=D.activity;el("screen").dataset.node=node;
+  const progress=node==="done"?3:node==="watch"?1:2;
+  el("trail").innerHTML=[1,2,3].map(n=>'<i class="'+(n<=progress?'on':'')+'"></i>').join("");
+  el("step").textContent={watch:"צפייה והיכרות",practice:"תרגול עצמאי",retry:"משוב ותרגול חוזר",done:"סיום הלומדה"}[node];
+  const stageLabels=["1. צפייה והבנה","2. תרגול ויישום","3. סיום ותעודה"];
+  el("stepPills").innerHTML=stageLabels.map((lbl,i)=>'<span class="step-pill '+(i+1===progress?'active':i+1<progress?'done':'')+'">'+(i+1<progress?IC.check:'')+lbl+'</span>').join("");
+  updateHeaderScore();
+
+  if(node==="watch"){
+    const curVid=D.videos[film];
+    const chapters=D.videos.map((v,i)=>tile(v,i,"film",i===film)).join("");
+    const solvedTotal=videoQsAll.filter(q=>solvedVideo.has(q.id)).length;
+    const jumps=(curVid.clips||[]).length>1?'<div class="checkpoint-chips" style="margin:10px 0">'+curVid.clips.map((c,i)=>'<button type="button" class="cp-chip" data-act="seekClip:'+c.startOffset+'">'+fmtTime(c.startOffset)+' · קטע '+(i+1)+'</button>').join("")+'</div>':'';
+    h='<div class="screening"><div class="viewing"><h2>'+esc(curVid.name)+'</h2><div class="video-frame"><video id="lessonVideo" controls playsinline preload="metadata" src="'+esc(curVid.url)+'"></video><div id="cpOverlayHost">'+renderCheckpointOverlay()+'</div></div><div id="cpStripHost">'+renderCheckpointStrip()+'</div><details><summary>תמליל ונקודות מפתח בסרטון</summary>'+jumps+(curVid.captions||[]).map(s=>'<p>'+esc(s)+'</p>').join("")+'</details></div><aside class="playlist"><h3>סרטוני הלומדה</h3><div class="tiles">'+chapters+'</div></aside></div><div class="watch-footer"><span id="watchStatusText" class="muted">'+(videoQsAll.length?'הושלמו '+solvedTotal+' מתוך '+videoQsAll.length+' עצירות הבנה בווידאו':'סיימתם לצפות? המשיכו לשלב התרגול וההבנה.')+'</span>'+B('המשך לתרגול ←',"practice",true)+'</div>';
+  }
+  if(node==="practice"){
+    const facts=D.scenes.map(s=>s.fact),safeIdx=Math.min(idx,Math.max(0,facts.length-1)),f=esc(facts[safeIdx]||"");
+    if(practiceQs.length>0 && !customQuizDone){
+      h=renderCustomPractice();
+    } else if(mode==="report"){
+      h='<div class="report-practice"><section class="paper"><h2>כתיבת דוח פעולה</h2><label for="report">תארו מה קרה, מה עשיתם ומה הייתה התוצאה.</label><textarea id="report">'+esc(report)+'</textarea>'+B("מסירת הדוח ומשוב","submitreport",true)+'</section><aside class="lens"><b>נקודות לתיעוד מדויק</b><ol><li>מה נצפה בשטח?</li><li>איזו פעולה בוצעה לפי הנוהל?</li><li>מה הייתה התוצאה הסופית?</li></ol></aside></div>';
+    } else if(["quiz","choice","branch","dialog"].includes(mode)){
+      let q={quiz:"איזה משפט מופיע בחומר המקור?",choice:"איזה משפט מתאר טעות?",branch:"איזו דרך פעולה תואמת להנחיה?",dialog:"איך תענו לעמית שמבקש הנחיה?"}[mode];
+      let yes=facts[safeIdx], no="אפשר לדלג על ההנחיה הבאה: "+yes;
+      let answers=mode==="choice"?[no,yes]:[yes,no];
+      let options=[B(esc(answers[0]),"correct"),B(esc(answers[1]),"wrong")];
+      if(safeIdx%2===0) options.reverse();
+      const pct=Math.round(((safeIdx+1)/facts.length)*100);
+      h='<div class="q-progress"><span class="muted">החלטה '+(safeIdx+1)+' מתוך '+facts.length+'</span><div class="q-bar"><i style="width:'+pct+'%"></i></div></div>'+(mode==="dialog"?'<div class="dialog-bubble">'+q+'</div>':'<h2>'+q+'</h2>')+'<div class="tiles">'+options.join("")+'</div>';
+    } else if(mode==="check"){
+      h='<h2>רשימת משימות לקליטה</h2><p class="muted">סמנו כל משימה לאחר שוידאתם והבנתם אותה ('+read.size+'/'+facts.length+'):</p>'+facts.map((s,i)=>'<label class="check-row"><input type="checkbox" data-check="'+i+'" '+(read.has(i)?'checked':'')+'><span>'+esc(s)+'</span></label>').join("")+B("סיימתי את המשימות","check",true);
+    } else if(mode==="catalog"){
+      h='<h2>ספריית פרקים</h2><div class="tiles">'+D.videos.map((v,i)=>tile(v,i,"view",read.has(i))).join("")+'</div><video controls playsinline src="'+esc(D.videos[film].url)+'"></video><p class="muted">פתחו כל פרק כדי להשלים את המסלול ('+read.size+'/'+D.videos.length+').</p>'+B("סיום הקטלוג","catalogdone",true);
+    } else if(mode==="flip"){
+      h='<div class="micro-card"><span class="q-badge">כרטיס ידע '+(safeIdx+1)+' מתוך '+facts.length+'</span><h2>'+(read.has(safeIdx)?'עיקרון מפתח':'לחצו לחשיפת כרטיס הידע')+'</h2>'+(read.has(safeIdx)?'<div class="fact">'+f+'</div>'+B("לכרטיס הבא ←","next",true):B("חשיפת הכרטיס","flip",true))+'</div>';
+    } else {
+      const pct=Math.round(((safeIdx+1)/facts.length)*100);
+      h='<div class="q-progress"><span class="muted">שלב '+(safeIdx+1)+' מתוך '+facts.length+'</span><div class="q-bar"><i style="width:'+pct+'%"></i></div></div><h2>ביצוע שלב '+(safeIdx+1)+'</h2><div class="fact">'+f+'</div>'+B("ביצעתי, לשלב הבא ←","next",true);
+    }
+  }
+  if(node==="retry"){
+    const safeIdx=Math.min(idx,Math.max(0,D.scenes.length-1));
+    h='<div class="feedback-box warn"><h2>נחזור למקור</h2><p>'+esc(D.scenes[safeIdx]?.fact||"")+'</p></div>'+B("ניסיון נוסף","practice",true);
+  }
+  if(node==="done"){
+    const stDone=scoreStats();
+    const passed=stDone.pct>=settings.passScore||!stDone.total;
+    const kpis='<div class="done-kpis"><div class="kpi-card"><b>'+stDone.pct+'%</b><span>ציון הבנה '+(passed?'(עבר/ה ✓)':'(דורש חזרה)')+'</span></div>'+(videoQsAll.length?'<div class="kpi-card"><b>'+solvedVideo.size+'/'+videoQsAll.length+'</b><span>עצירות הבנה בווידאו</span></div>':'')+(practiceQs.length?'<div class="kpi-card"><b>'+practiceQs.length+'</b><span>שאלות תרגול שהושלמו</span></div>':'')+'<div class="kpi-card"><b>'+D.videos.length+'</b><span>סרטוני הדרכה</span></div></div>';
+    const takeaways='<h3>נקודות המפתח ליישום</h3><ol class="takeaways-list">'+D.scenes.map((s,i)=>'<li><b>'+(i+1)+'</b><span>'+esc(s.fact)+'</span></li>').join("")+'</ol>';
+    h='<div class="done-hero"><div class="done-emblem">'+IC.check+'</div><h2>הלומדה הושלמה ✓</h2><p class="muted">'+(mode==="report"?'הדוח הוגש בהצלחה — השוו את התיאור שכתבתם מול עובדות המקור.':'כל הכבוד! השלמתם את הצפייה, שאלות ההבנה והתרגול.')+'</p></div>'+kpis+(mode==="report"?'<div class="feedback-box ok"><b>הדוח שכתבתם:</b><p>'+esc(report)+'</p></div>':'')+takeaways+(attempts?'<p class="muted">מספר הניסיונות הנוספים: '+attempts+'</p>':'')+'<div class="row no-print">'+B(IC.print+' הדפסת אישור השלמה',"printCert",false,'class="ghost"')+B(IC.replay+' צפייה חוזרת בלומדה',"restart",false,'class="ghost"')+'</div>';
+  }
+  el("screen").innerHTML=h;
+  bindVideoCheckpoints();
+}
+
+function bindVideoCheckpoints(){
+  const vid=el("lessonVideo");
+  if(!vid || node!=="watch") return;
+  const vqs=videoQsFor(film);
+  if(!vqs.length) return;
+  vid.addEventListener("timeupdate",()=>{
+    if(activeCheckpoint) return;
+    const t=vid.currentTime;
+    const hit=vqs.find(q=>!solvedVideo.has(q.id) && t>=Math.max(0.1,(q.time||0)-0.15) && t<=(q.time||0)+1.2);
+    if(hit){
+      vid.pause();
+      activeCheckpoint=hit;
+      checkpointResult=null;
+      syncWatchOverlay();
+    }
+  });
+}
+
+function next(){
+  if(practiceQs.length>0 && !customQuizDone){
+    if(idx+1>=practiceQs.length){
+      if(hasSignatureSecondPhase){customQuizDone=true;idx=0;practiceFeedback=null;rewatchClip=null;save();draw();}
+      else go("done");
+    } else {idx++;practiceFeedback=null;rewatchClip=null;save();draw();}
+    return;
+  }
+  if(idx+1>=D.scenes.length) go("done");
+  else {idx++;save();draw();}
+}
+
+el("screen").onclick=e=>{
+  let a=e.target.closest("[data-act]")?.dataset.act;
+  if(!a) return;
+  if(active||!D.scorm) el("msg").textContent="";
+  if(a.startsWith("film")){film=Number(a.slice(4));activeCheckpoint=null;checkpointResult=null;draw()}
+  else if(a.startsWith("view")){film=Number(a.slice(4));read.add(film);save();draw()}
+  else if(a.startsWith("seekClip:")){
+    const vid=el("lessonVideo");
+    if(vid){vid.currentTime=Number(a.slice(9))||0;vid.play().catch(()=>{})}
+  }
+  else if(a.startsWith("openCp")){
+    const q=videoQsFor(film)[Number(a.slice(6))];
+    if(q){el("lessonVideo")?.pause();activeCheckpoint=q;checkpointResult=null;syncWatchOverlay()}
+  }
+  else if(a.startsWith("cpPick")){
+    const picked=Number(a.slice(6)),q=activeCheckpoint;
+    if(!q) return;
+    const ok=picked===q.correctIndex;
+    if(videoAnswers[q.id]===undefined) videoAnswers[q.id]=ok;
+    if(ok) solvedVideo.add(q.id);
+    else attempts++;
+    checkpointResult={picked,ok};
+    save();syncWatchOverlay();
+  }
+  else if(a==="cpOpenSubmit"){
+    const val=(el("cpOpen")?.value||"").trim();
+    if(val.length<3){el("msg").textContent="כתבו תשובה קצרה לפני שליחה";return}
+    solvedVideo.add(activeCheckpoint.id);
+    videoAnswers[activeCheckpoint.id]=true;
+    checkpointResult={ok:true,text:val};
+    save();syncWatchOverlay();
+  }
+  else if(a==="cpRetry"){checkpointResult=null;syncWatchOverlay()}
+  else if(a==="cpRewatch"){
+    const targetTime=Math.max(0,(activeCheckpoint?.time||0)-3.5);
+    activeCheckpoint=null;checkpointResult=null;syncWatchOverlay();
+    const vid=el("lessonVideo");
+    if(vid){vid.currentTime=targetTime;vid.play().catch(()=>{})}
+  }
+  else if(a==="cpContinue"){
+    if(activeCheckpoint) solvedVideo.add(activeCheckpoint.id);
+    activeCheckpoint=null;checkpointResult=null;save();syncWatchOverlay();
+    const vid=el("lessonVideo");
+    if(vid){vid.play().catch(()=>{})}
+  }
+  else if(a==="practice"){
+    if(settings.requireCheckpoints && videoQsAll.length>0 && solvedVideo.size<videoQsAll.length){
+      el("msg").textContent="יש להשלים תחילה את עצירות ההבנה בווידאו ("+solvedVideo.size+"/"+videoQsAll.length+")";
+      return;
+    }
+    go("practice");
+  }
+  else if(a==="submitreport"){report=el("report").value.trim();if(report.length>=8)go("done");else el("msg").textContent="כדי לקבל משוב כתבו תיאור באורך שמונה תווים לפחות"}
+  else if(a.startsWith("qRight")){
+    const picked=Number(a.slice(6)),q=practiceQs[idx];
+    if(practiceAnswers[q.id]===undefined) practiceAnswers[q.id]=true;
+    if(settings.instantFeedback){practiceFeedback={picked,ok:true};save();draw()}
+    else next();
+  }
+  else if(a.startsWith("qWrong")){
+    const picked=Number(a.slice(6)),q=practiceQs[idx];
+    if(practiceAnswers[q.id]===undefined) practiceAnswers[q.id]=false;
+    attempts++;
+    practiceFeedback={picked,ok:false};
+    save();draw();
+  }
+  else if(a==="openPracticeSubmit"){
+    const val=(el("openPractice")?.value||"").trim();
+    if(val.length<3){el("msg").textContent="כתבו תשובה קצרה לפני בדיקה";return}
+    const q=practiceQs[idx];
+    practiceAnswers[q.id]=true;
+    practiceFeedback={ok:true,text:val};
+    save();draw();
+  }
+  else if(a==="retryQ"){practiceFeedback=null;draw()}
+  else if(a==="nextQ"){next()}
+  else if(a==="rewatchScene"){
+    const q=practiceQs[idx];
+    rewatchClip=findSceneClip(q?.sceneId);
+    draw();
+  }
+  else if(a==="correct"||a==="next") next();
+  else if(a==="wrong"){attempts++;go("retry")}
+  else if(a==="flip"){read.add(idx);save();draw()}
+  else if(a==="check"||a==="catalogdone"){if(read.size===(a==="check"?D.scenes.length:D.videos.length))go("done");else el("msg").textContent="יש להשלים את כל הפריטים"}
+  else if(a==="printCert"){window.print()}
+  else if(a==="restart"){node="watch";idx=0;film=0;customQuizDone=false;activeCheckpoint=null;checkpointResult=null;practiceFeedback=null;draw()}
+};
+el("screen").onchange=e=>{if(e.target.dataset.check!==undefined){let i=Number(e.target.dataset.check);e.target.checked?read.add(i):read.delete(i);save();draw()}};
+connect();draw();
+</script></body></html>

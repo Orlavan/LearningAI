@@ -1,0 +1,90 @@
+<!doctype html>
+<html dir="rtl" lang="he">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>פתיחת OrOn Learning Studio</title
+  ><style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #101522;
+      color: #f1f4fa;
+      font:
+        18px/1.55 Arial,
+        sans-serif;
+    }
+    main {
+      width: min(760px, 94vw);
+      margin: 24px;
+      padding: clamp(22px, 6vw, 58px);
+      border: 1px solid #414b64;
+      border-radius: 28px;
+      background: linear-gradient(130deg, #27384a, #20233a);
+    }
+    h1 {
+      font-size: clamp(34px, 5vw, 52px);
+      line-height: 1.1;
+    }
+    a {
+      display: inline-block;
+      color: #c9bcff;
+      margin: 3px;
+    }
+    a.primary {
+      background: #c2b0ff;
+      color: #18172a;
+      font-weight: bold;
+      text-decoration: none;
+      border-radius: 12px;
+      padding: 11px 19px;
+    }
+    code {
+      display: block;
+      direction: ltr;
+      text-align: left;
+      background: #101827;
+      padding: 10px 15px;
+      border-radius: 8px;
+    }
+    small {
+      color: #bac7d8;
+    }
+  </style>
+  <main>
+    <b dir="ltr">OrOn Studio</b>
+    <h1>סטודיו ללמידה</h1>
+    <p>המשיכו בפרויקט האחרון, פתחו קובץ שמע או וידאו לעריכה, או צרו לומדה.</p>
+    <a class="primary" href="http://127.0.0.1:3005">כניסה לסביבת העבודה</a>
+    <a href="examples/studio-sample.html">צפייה בלומדה לדוגמה</a>
+    <h2>פתיחת הסטודיו ליצירה</h2>
+    <p>
+      התקינו את התלויות לפי <a href="README.md">מדריך ההרצה</a>. מתוך התיקייה
+      שחילצתם הריצו:
+    </p>
+    <code>sh start.sh</code>
+    <p>
+      הפקודה מציגה את הכתובת של סביבת העבודה הפעילה. בהתקנה חדשה הכתובת הראשונית היא
+      <a href="http://127.0.0.1:8765" dir="ltr">127.0.0.1:8765</a>.
+      אחרי הכניסה הראשונה הסטודיו יזכור את המשתמש, הפרויקט והסרטון האחרונים.
+    </p>
+    <h2>קובצי הדוגמה</h2>
+    <p>
+      <a href="examples/studio-sample.mp4">וידאו MP4</a> ·
+      <a href="examples/studio-sample.mov">וידאו MOV</a> ·
+      <a href="examples/studio-sample.mp3">שמע MP3</a> ·
+      <a href="examples/studio-scorm2004-4e.zip"
+        >חבילת SCORM 2004 מהדורה רביעית</a
+      >
+    </p>
+    <small
+      >הדוגמה מכילה תמונות בתנועה וצלילי סימון. הפקת קריינות חיה דורשת חיבור
+      ל־OpenRouter.</small
+    >
+  </main>
+</html>
